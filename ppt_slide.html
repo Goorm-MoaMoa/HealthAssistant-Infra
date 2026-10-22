@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Terraform Resource Management Boundary</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      padding: 16px;
+      background-color: var(--background, #0f172a);
+      color: var(--foreground, #f8fafc);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Pretendard", sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      box-sizing: border-box;
+    }
+    .slide-container {
+      width: 100%;
+      max-width: 1060px;
+      aspect-ratio: 16 / 9;
+      background: var(--card, #1e293b);
+      border: 1px solid var(--border, #334155);
+      border-radius: 16px;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+      padding: 36px 44px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-sizing: border-box;
+      position: relative;
+      overflow: hidden;
+    }
+  </style>
+</head>
+<body>
+  <div class="slide-container">
+    <!-- Top Header -->
+    <div>
+      <div class="flex items-center justify-between mb-2">
+        <div class="flex items-center gap-2.5">
+          <span class="px-2.5 py-1 text-xs font-semibold rounded bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">
+            인프라 아키텍처 및 자원 관리
+          </span>
+          <span class="text-xs text-[var(--muted-foreground)]">3차 프로젝트 기획 발표 | 정영석</span>
+        </div>
+        <div class="text-xs font-mono text-[var(--muted-foreground)]">HealthAssistant IaC</div>
+      </div>
+      <h1 class="text-2xl font-bold tracking-tight text-[var(--foreground)]">
+        테라폼(IaC) 관리 대상 자원 및 비관리 자원 분류
+      </h1>
+      <p class="text-sm text-[var(--muted-foreground)] mt-1">
+        운영 안정성 보장 및 도구(Terraform ↔ Ansible) 간 명확한 소유권 분리를 위한 관리 경계 수립
+      </p>
+    </div>
+
+    <!-- 2 Column Grid Content -->
+    <div class="grid grid-cols-2 gap-6 my-auto">
+      
+      <!-- Left Column: Managed Resources -->
+      <div class="bg-[var(--background)]/60 border border-emerald-500/30 rounded-xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-emerald-500/20">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+              <h2 class="text-base font-bold text-emerald-400">테라폼 관리 대상 (Managed)</h2>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-300 border border-emerald-500/20 font-medium">
+              Import & 신규 생성
+            </span>
+          </div>
+
+          <div class="space-y-3.5 text-xs leading-relaxed">
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> 네트워크 계층 (VPC, 서브넷 5개, IGW, 라우팅)
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-emerald-300 font-medium">[이유]</span> 서비스 전체의 통신 기반으로, 기존 인프라 무중단 편입 완료
+              </p>
+            </div>
+
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> 컴퓨팅 계층 (ECS 클러스터, 태스크 정의, 서비스)
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-emerald-300 font-medium">[이유]</span> 서비스 런타임 컨테이너 사양 및 형상의 코드 기반 버전 관리
+              </p>
+            </div>
+
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> 데이터 & 큐 (RDS PostgreSQL, SQS 큐 & DLQ)
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-emerald-300 font-medium">[이유]</span> 핵심 데이터 보존(prevent_destroy) 및 비동기 분석 파이프라인 통제
+              </p>
+            </div>
+
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-emerald-400">✓</span> 보안 & 모니터링 인프라 (보안그룹, ECR, 모니터링 EC2)
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-emerald-300 font-medium">[이유]</span> 컨테이너 이미지 저장소 및 프로메테우스/그라파나 구동 서버 호스팅
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-2.5 border-t border-[var(--border)] text-[11px] text-emerald-400/90 font-medium flex items-center gap-1">
+          <span>📌 핵심 효과:</span> AWS 자원의 생성·수정·삭제를 코드로 단일화하여 인프라 오염(Drift) 원천 차단
+        </div>
+      </div>
+
+      <!-- Right Column: Non-Managed Resources -->
+      <div class="bg-[var(--background)]/60 border border-slate-600/40 rounded-xl p-5 flex flex-col justify-between">
+        <div>
+          <div class="flex items-center justify-between pb-3 mb-3 border-b border-slate-600/30">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+              <h2 class="text-base font-bold text-amber-300">테라폼 비관리 대상 (Non-Managed)</h2>
+            </div>
+            <span class="text-xs px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-medium">
+              외부 참조 & 도구 위임
+            </span>
+          </div>
+
+          <div class="space-y-3.5 text-xs leading-relaxed">
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-amber-400">▪</span> 도메인 & 인증 (Route53 Zone, Cognito User Pool)
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-amber-300 font-medium">[외부 참조 `data`]</span> 회원 인증 데이터 및 최상위 DNS 유실 위험 원천 차단
+              </p>
+            </div>
+
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-amber-400">▪</span> 관리자 웹 프론트엔드 (S3 Web, CloudFront)
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-amber-300 font-medium">[현행 유지]</span> 3차 계획서 원칙 준수 ("관리자 웹 배포는 기존 경로 유지")
+              </p>
+            </div>
+
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-amber-400">▪</span> 모니터링 내부 소프트웨어 (Prometheus, Grafana 설정)
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-amber-300 font-medium">[Ansible 위임]</span> 인프라(Terraform)와 OS/미들웨어 설정(Ansible)의 역할 분리
+              </p>
+            </div>
+
+            <div>
+              <div class="font-semibold text-[var(--foreground)] flex items-center gap-1.5">
+                <span class="text-amber-400">▪</span> 기존 CloudFormation / CodePipeline 자원
+              </div>
+              <p class="text-[var(--muted-foreground)] pl-4">
+                <span class="text-amber-300 font-medium">[관리 제외]</span> 배포 도구 간 자원 소유권 중복 충돌 방지
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 pt-2.5 border-t border-[var(--border)] text-[11px] text-amber-300/90 font-medium flex items-center gap-1">
+          <span>📌 핵심 원칙:</span> 유실 위험 자원은 읽기 전용 참조, 소프트웨어는 Ansible에 위임하여 역할 충돌 방지
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom Footer Banner -->
+    <div class="bg-[var(--background)] px-4 py-2.5 rounded-lg border border-[var(--border)] flex items-center justify-between text-xs">
+      <div class="flex items-center gap-3">
+        <span class="font-bold text-[var(--foreground)]">💡 결론 및 설계 원칙</span>
+        <span class="text-[var(--muted-foreground)]">|</span>
+        <span class="text-[var(--muted-foreground)]">
+          <strong>Terraform</strong>은 AWS 인프라 뼈대(VPC/ECS/RDS)를 불변 관리하고, <strong>Ansible</strong>은 모니터링 설정을 자동화하여 역할 분리 극대화
+        </span>
+      </div>
+      <div class="font-mono text-[var(--muted-foreground)]">
+        Plan: 0 Destroy / Safe IaC
+      </div>
+    </div>
+  </div>
+</body>
+</html>

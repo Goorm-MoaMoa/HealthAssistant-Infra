@@ -1,0 +1,106 @@
+# ==============================================================================
+# HealthAssistant ALB (Application Load Balancer) 및 대상 그룹(Target Group)
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. 로드 밸런서 (alb-healthassistant)
+#    인터넷 트래픽(HTTP 80, HTTPS 443)을 받아 ECS 백엔드로 분산
+# ------------------------------------------------------------------------------
+import {
+  to = aws_lb.main
+  id = "arn:aws:elasticloadbalancing:ap-northeast-2:522448739569:loadbalancer/app/alb-healthassistant/39101abd39267265"
+}
+
+resource "aws_lb" "main" {
+  name               = "alb-healthassistant"
+  internal           = false
+  load_balancer_type = "application"
+  security_groups    = [aws_security_group.alb.id]
+  subnets = [
+    aws_subnet.public_a.id,
+    aws_subnet.public_b.id,
+    aws_subnet.public_c.id
+  ]
+
+  enable_deletion_protection = false
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+# ------------------------------------------------------------------------------
+# 2. ECS 백엔드 대상 그룹 (tg-backend-ecs-8080)
+#    Fargate 파드가 동적 IP를 할당받으므로 target_type은 "ip" 사용
+# ------------------------------------------------------------------------------
+import {
+  to = aws_lb_target_group.backend_ecs
+  id = "arn:aws:elasticloadbalancing:ap-northeast-2:522448739569:targetgroup/tg-backend-ecs-8080/4508d229a02411d1"
+}
+
+resource "aws_lb_target_group" "backend_ecs" {
+  name        = "tg-backend-ecs-8080"
+  port        = 8080
+  protocol    = "HTTP"
+  vpc_id      = aws_vpc.main.id
+  target_type = "ip"
+
+  health_check {
+    enabled             = true
+    protocol            = "HTTP"
+    port                = "traffic-port"
+    path                = "/api/health-check"
+    interval            = 15
+    timeout             = 5
+    healthy_threshold   = 2
+    unhealthy_threshold = 3
+    matcher             = "200"
+  }
+}
+
+# ------------------------------------------------------------------------------
+# 3. HTTP 리스너 (Port 80)
+#    모든 HTTP 평문 요청을 HTTPS(Port 443)로 영구 리다이렉트 (HTTP_301)
+# ------------------------------------------------------------------------------
+import {
+  to = aws_lb_listener.http
+  id = "arn:aws:elasticloadbalancing:ap-northeast-2:522448739569:listener/app/alb-healthassistant/39101abd39267265/137c9d1bef53e2a3"
+}
+
+resource "aws_lb_listener" "http" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type = "redirect"
+
+    redirect {
+      port        = "443"
+      protocol    = "HTTPS"
+      status_code = "HTTP_301"
+    }
+  }
+}
+
+# ------------------------------------------------------------------------------
+# 4. HTTPS 리스너 (Port 443)
+#    ACM SSL/TLS 인증서로 암호화 통신 후 ECS 백엔드 대상 그룹으로 포워딩
+# ------------------------------------------------------------------------------
+import {
+  to = aws_lb_listener.https
+  id = "arn:aws:elasticloadbalancing:ap-northeast-2:522448739569:listener/app/alb-healthassistant/39101abd39267265/9d76dc8e83f70f56"
+}
+
+resource "aws_lb_listener" "https" {
+  load_balancer_arn = aws_lb.main.arn
+  port              = 443
+  protocol          = "HTTPS"
+  ssl_policy        = "ELBSecurityPolicy-TLS13-1-2-Res-PQ-2025-09"
+  certificate_arn   = "arn:aws:acm:ap-northeast-2:522448739569:certificate/faef4d95-dc0b-4e72-98f3-bc0ec3d352c1"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.backend_ecs.arn
+  }
+}
