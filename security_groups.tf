@@ -73,15 +73,6 @@ resource "aws_security_group" "backend" {
     security_groups = [aws_security_group.alb.id]
   }
 
-  # 관리용 SSH (기존 AWS 설정 유지)
-  ingress {
-    description = "SSH access"
-    from_port   = 22
-    to_port     = 22
-    protocol    = "tcp"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-
   # 모든 아웃바운드 허용 (RDS 통신, SQS 메시지 전송, 외부 인터넷 통신)
   egress {
     description = "Allow all outbound traffic"
