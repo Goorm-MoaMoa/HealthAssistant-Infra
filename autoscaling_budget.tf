@@ -92,7 +92,7 @@ resource "aws_appautoscaling_policy" "backend_memory" {
 
 # ------------------------------------------------------------------------------
 # 4. AWS Budgets 기반 클라우드 비용 감시 및 자동 알림
-# 역할: 계정 내 예상치 못한 과금 발생 시 담당자 이메일로 즉시 경보를 발송합니다.
+# 역할: 월 예산 $50 한도를 설정하고, 80% 및 100% 초과 시 담당자 이메일로 경보 발송
 # ------------------------------------------------------------------------------
 import {
   to = aws_budgets_budget.zero_spend
@@ -102,15 +102,28 @@ import {
 resource "aws_budgets_budget" "zero_spend" {
   name              = "My Zero-Spend Budget"
   budget_type       = "COST"
-  limit_amount      = "1.0"
+  limit_amount      = "50.0" # 현실적인 월 운영 예산 한도 ($50 USD)
   limit_unit        = "USD"
   time_unit         = "MONTHLY"
   time_period_start = "2025-06-01_00:00"
 
+  # 1. 예산의 80%($40) 도달 시 조기 주의 경보
   notification {
     comparison_operator        = "GREATER_THAN"
-    threshold                  = 0.01
-    threshold_type             = "ABSOLUTE_VALUE"
+    threshold                  = 80
+    threshold_type             = "PERCENTAGE"
+    notification_type          = "ACTUAL"
+    subscriber_email_addresses = [
+      "alert@example.com",
+      "alert@example.com"
+    ]
+  }
+
+  # 2. 예산의 100%($50) 초과 시 긴급 경보
+  notification {
+    comparison_operator        = "GREATER_THAN"
+    threshold                  = 100
+    threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
     subscriber_email_addresses = [
       "alert@example.com",
