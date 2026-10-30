@@ -52,3 +52,18 @@ output "s3_tfstate_bucket" {
   description = "테라폼 상태 장부(tfstate) 보관 S3 버킷"
   value       = aws_s3_bucket.terraform_state.bucket
 }
+
+output "ecs_backend_autoscaling_cpu_policy_arn" {
+  description = "백엔드 ECS CPU 60% 목표 추적 오토 스케일링 정책 ARN"
+  value       = aws_appautoscaling_policy.backend_cpu.arn
+}
+
+output "ecs_backend_autoscaling_memory_policy_arn" {
+  description = "백엔드 ECS Memory 80% 목표 추적 오토 스케일링 정책 ARN"
+  value       = aws_appautoscaling_policy.backend_memory.arn
+}
+
+output "aws_budget_arn" {
+  description = "AWS 비용 감시 및 초과 경보 예산 ARN"
+  value       = aws_budgets_budget.zero_spend.arn
+}
