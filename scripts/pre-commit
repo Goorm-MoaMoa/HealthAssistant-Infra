@@ -1,0 +1,18 @@
+#!/bin/sh
+# ==============================================================================
+# HealthAssistant Git Pre-commit Hook: AWS Secret Leak Prevention (Shift-Left)
+# ==============================================================================
+
+# Check staged changes for AWS Access Key ID pattern (AKIA... or ASIA...)
+if git diff --cached | grep -E -q "['\"]?(AKIA|ASIA)[0-9A-Z]{16}['\"]?"; then
+    echo "======================================================================"
+    echo "🚨 [SECURITY ERROR] 커밋 차단: AWS 자격 증명(Access Key)이 감지되었습니다!"
+    echo "======================================================================"
+    echo "커밋하려는 파일 내용에 'AKIA...' 또는 'ASIA...' 형태의 정적 키가 포함되어 있습니다."
+    echo "보안 규정(Shift-Left)에 따라 하드코딩된 자격 증명의 GitHub 유출을 사전에 차단합니다."
+    echo "키를 삭제하고 환경 변수(.env) 또는 IAM Role/OIDC를 사용해 주세요."
+    echo "======================================================================"
+    exit 1
+fi
+
+exit 0
