@@ -24,6 +24,16 @@ resource "aws_lb" "main" {
 
   enable_deletion_protection = false
 
+  # ALB 액세스 로그 S3 저장 (X-Amzn-Trace-Id 및 HTTP 인입 트래픽 추적)
+  access_logs {
+    bucket  = aws_s3_bucket.log_archive.id
+    prefix  = "alb-access-logs"
+    enabled = true
+  }
+
+  # S3 버킷 정책이 완전히 생성된 후 ALB 로그 활성화를 수행하도록 의존성 보장 (Race Condition 방지)
+  depends_on = [aws_s3_bucket_policy.allow_cloudwatch_export]
+
   lifecycle {
     prevent_destroy = true
   }

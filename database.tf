@@ -64,6 +64,9 @@ resource "aws_db_instance" "main" {
   auto_minor_version_upgrade = true
   skip_final_snapshot       = true
 
+  # CloudWatch 로그 내보내기 (PostgreSQL 에러 로그 및 업그레이드 로그 실시간 수집)
+  enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
+
   # ⚠️ 안전장치: 실수로 terraform destroy를 실행해도 DB 삭제 방지
   lifecycle {
     prevent_destroy = true

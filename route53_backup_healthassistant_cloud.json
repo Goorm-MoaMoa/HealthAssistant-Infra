@@ -1,0 +1,89 @@
+﻿{
+    "ResourceRecordSets": [
+        {
+            "Name": "healthassistant.cloud.",
+            "Type": "A",
+            "AliasTarget": {
+                "HostedZoneId": "ZWKZPGTI48KDX",
+                "DNSName": "dualstack.alb-healthassistant-197050966.ap-northeast-2.elb.amazonaws.com.",
+                "EvaluateTargetHealth": true
+            }
+        },
+        {
+            "Name": "healthassistant.cloud.",
+            "Type": "NS",
+            "TTL": 172800,
+            "ResourceRecords": [
+                {
+                    "Value": "ns-931.awsdns-52.net."
+                },
+                {
+                    "Value": "ns-267.awsdns-33.com."
+                },
+                {
+                    "Value": "ns-1721.awsdns-23.co.uk."
+                },
+                {
+                    "Value": "ns-1078.awsdns-06.org."
+                }
+            ]
+        },
+        {
+            "Name": "healthassistant.cloud.",
+            "Type": "SOA",
+            "TTL": 900,
+            "ResourceRecords": [
+                {
+                    "Value": "ns-931.awsdns-52.net. awsdns-hostmaster.amazon.com. 1 7200 900 1209600 86400"
+                }
+            ]
+        },
+        {
+            "Name": "_8ca4a3a1c8a81ac17c4058c4efe3a23c.healthassistant.cloud.",
+            "Type": "CNAME",
+            "TTL": 300,
+            "ResourceRecords": [
+                {
+                    "Value": "_c7d7d08b0a6a5ba9d035c034204874c5.jkddzztszm.acm-validations.aws."
+                }
+            ]
+        },
+        {
+            "Name": "api.healthassistant.cloud.",
+            "Type": "A",
+            "AliasTarget": {
+                "HostedZoneId": "ZWKZPGTI48KDX",
+                "DNSName": "dualstack.alb-healthassistant-197050966.ap-northeast-2.elb.amazonaws.com.",
+                "EvaluateTargetHealth": true
+            }
+        },
+        {
+            "Name": "www.healthassistant.cloud.",
+            "Type": "A",
+            "AliasTarget": {
+                "HostedZoneId": "Z2FDTNDATAQYW2",
+                "DNSName": "d1kiij9o8chyr4.cloudfront.net.",
+                "EvaluateTargetHealth": false
+            }
+        },
+        {
+            "Name": "www.healthassistant.cloud.",
+            "Type": "AAAA",
+            "AliasTarget": {
+                "HostedZoneId": "Z2FDTNDATAQYW2",
+                "DNSName": "d1kiij9o8chyr4.cloudfront.net.",
+                "EvaluateTargetHealth": false
+            }
+        },
+        {
+            "Name": "_90b0c42bdeec9b4dc292e332912a2aac.www.healthassistant.cloud.",
+            "Type": "CNAME",
+            "TTL": 300,
+            "ResourceRecords": [
+                {
+                    "Value": "_446faf4dd43c0c6f3d81a337c33b58ba.jkddzztszm.acm-validations.aws."
+                }
+            ]
+        }
+    ]
+}

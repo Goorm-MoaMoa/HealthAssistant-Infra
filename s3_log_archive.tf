@@ -79,6 +79,15 @@ resource "aws_s3_bucket_policy" "allow_cloudwatch_export" {
     Version = "2012-10-17"
     Statement = [
       {
+        Sid    = "AllowALBAccessLogsPut"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::600734575887:root"
+        }
+        Action   = "s3:PutObject"
+        Resource = "${aws_s3_bucket.log_archive.arn}/alb-access-logs/*"
+      },
+      {
         Sid    = "AllowCloudWatchLogsExport"
         Effect = "Allow"
         Principal = {
