@@ -37,3 +37,19 @@ provider "aws" {
     }
   }
 }
+
+# ------------------------------------------------------------------------------
+# 3. 버지니아 북부(us-east-1) 프로바이더 (CloudFront 전용 SSL/TLS 인증서 모니터링)
+# ------------------------------------------------------------------------------
+provider "aws" {
+  alias  = "us_east_1"
+  region = "us-east-1"
+
+  default_tags {
+    tags = {
+      Project   = "HealthAssistant"
+      ManagedBy = "Terraform"
+    }
+  }
+}
+

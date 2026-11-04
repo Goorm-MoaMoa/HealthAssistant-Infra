@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>CloudFront to ALB End-to-End SSL/TLS Architecture</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Pretendard", sans-serif;
+      background: #0b0f19;
+      color: #f1f5f9;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px;
+    }
+    .slide-container {
+      width: 1200px;
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 20px;
+      padding: 40px 50px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+    .header {
+      margin-bottom: 35px;
+      border-bottom: 1px solid #374151;
+      padding-bottom: 20px;
+    }
+    .tag {
+      display: inline-block;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 5px 12px;
+      border-radius: 6px;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .title {
+      font-size: 26px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+    .subtitle {
+      font-size: 15px;
+      color: #9ca3af;
+      margin-top: 6px;
+    }
+
+    .comparison-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 30px;
+    }
+
+    /* CARD STYLE */
+    .card {
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 25px 30px;
+      position: relative;
+    }
+    .card.before {
+      border: 1.5px solid #ef4444;
+      background: linear-gradient(180deg, rgba(239, 68, 68, 0.05) 0%, rgba(30, 41, 59, 1) 100%);
+    }
+    .card.after {
+      border: 1.5px solid #10b981;
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.05) 0%, rgba(30, 41, 59, 1) 100%);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status-badge-red {
+      background: rgba(239, 68, 68, 0.2);
+      color: #f87171;
+      border: 1px solid #ef4444;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .status-badge-green {
+      background: rgba(16, 185, 129, 0.2);
+      color: #34d399;
+      border: 1px solid #10b981;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* FLOW DIAGRAM */
+    .flow-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+    }
+    .node {
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 16px 20px;
+      text-align: center;
+      width: 200px;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+    }
+    .node-icon {
+      font-size: 24px;
+      margin-bottom: 6px;
+    }
+    .node-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .node-desc {
+      font-size: 12px;
+      color: #64748b;
+      margin-top: 4px;
+    }
+
+    .arrow-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 0 15px;
+      position: relative;
+    }
+    .arrow-line {
+      width: 100%;
+      height: 3px;
+      position: relative;
+    }
+    .arrow-line.red {
+      background: #ef4444;
+    }
+    .arrow-line.green {
+      background: #10b981;
+    }
+    .arrow-line::after {
+      content: '';
+      position: absolute;
+      right: 0;
+      top: -4px;
+      width: 0;
+      height: 0;
+      border-top: 5px solid transparent;
+      border-bottom: 5px solid transparent;
+    }
+    .arrow-line.red::after {
+      border-left: 8px solid #ef4444;
+    }
+    .arrow-line.green::after {
+      border-left: 8px solid #10b981;
+    }
+
+    .arrow-label {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 4px;
+      margin-bottom: 8px;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .label-red {
+      background: rgba(239, 68, 68, 0.15);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.4);
+    }
+    .label-green {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.4);
+    }
+
+    .footer-note {
+      margin-top: 25px;
+      display: flex;
+      justify-content: space-between;
+      color: #6b7280;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="slide-container">
+  <div class="header">
+    <div class="tag">SECURITY SCENARIO #15</div>
+    <div class="title">CloudFront ➔ ALB 통신 구간 암호화 결함 분석 및 해결 (End-to-End Encryption)</div>
+    <div class="subtitle">반쪽짜리 SSL 전환 위험을 해소하고, 공인 정보통신망 전 구간 암호화로 컴플라이언스(개인정보보호법·ISMS-P)를 완벽히 충족</div>
+  </div>
+
+  <div class="comparison-grid">
+    <!-- BEFORE CARD -->
+    <div class="card before">
+      <div class="card-header">
+        <div class="card-title" style="color: #f87171;">
+          <span>🔴 개선 전 (Before) : 종단 간 평문 구간 존재</span>
+        </div>
+        <span class="status-badge-red">NON-COMPLIANT (컴플라이언스 위반)</span>
+      </div>
+      <div class="flow-row">
+        <div class="node">
+          <div class="node-icon">👤</div>
+          <div class="node-title">사용자 브라우저</div>
+          <div class="node-desc">Client</div>
+        </div>
+
+        <div class="arrow-container">
+          <div class="arrow-label label-green">🔒 HTTPS (443)<br>정상 암호화 통신</div>
+          <div class="arrow-line green"></div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">⚡</div>
+          <div class="node-title">CloudFront (CDN)</div>
+          <div class="node-desc">인천 엣지 기지국</div>
+        </div>
+
+        <div class="arrow-container">
+          <div class="arrow-label label-red">🚨 HTTP (Port 80 평문 전송!)<br>⚠️ 토큰/건강데이터 탈취 위험<br>⚠️ ALB 301 무한 리다이렉트 발생</div>
+          <div class="arrow-line red"></div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">⚖️</div>
+          <div class="node-title">ALB (로드밸런서)</div>
+          <div class="node-desc">Port 80 수신 (평문)</div>
+        </div>
+
+        <div class="arrow-container">
+          <div class="arrow-label label-green" style="font-size:11px;">내부 통신</div>
+          <div class="arrow-line green"></div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">☕</div>
+          <div class="node-title">ECS Backend</div>
+          <div class="node-desc">Spring Boot API</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AFTER CARD -->
+    <div class="card after">
+      <div class="card-header">
+        <div class="card-title" style="color: #34d399;">
+          <span>🟢 개선 후 (After) : 전 구간(End-to-End) 완전 암호화 구축</span>
+        </div>
+        <span class="status-badge-green">COMPLIANT (100% 보안 준수)</span>
+      </div>
+      <div class="flow-row">
+        <div class="node">
+          <div class="node-icon">👤</div>
+          <div class="node-title">사용자 브라우저</div>
+          <div class="node-desc">Client</div>
+        </div>
+
+        <div class="arrow-container">
+          <div class="arrow-label label-green">🔒 HTTPS (443)<br>TLS 1.3 암호화</div>
+          <div class="arrow-line green"></div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">⚡</div>
+          <div class="node-title">CloudFront (CDN)</div>
+          <div class="node-desc">HTTPS-Only 강제 적용</div>
+        </div>
+
+        <div class="arrow-container">
+          <div class="arrow-label label-green">🔒 HTTPS (Port 443 유지!)<br>✅ TLS 1.2 이상 전송 강제<br>✅ 중간 스니핑/도청 원천 차단</div>
+          <div class="arrow-line green"></div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">⚖️</div>
+          <div class="node-title">ALB (로드밸런서)</div>
+          <div class="node-desc">Port 443 수신 (ACM SSL)</div>
+        </div>
+
+        <div class="arrow-container">
+          <div class="arrow-label label-green" style="font-size:11px;">VPC 프라이빗</div>
+          <div class="arrow-line green"></div>
+        </div>
+
+        <div class="node">
+          <div class="node-icon">☕</div>
+          <div class="node-title">ECS Backend</div>
+          <div class="node-desc">Spring Boot API (200 OK)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer-note">
+    <span>📌 근거 법령: 개인정보의 안전성 확보조치 기준 제7조 (송수신 암호화 의무)</span>
+    <span>📌 통제 표준: AWS Security Hub [CloudFront.9] & ISMS-P 2.7.1 암호 정책 준수</span>
+  </div>
+</div>
+
+</body>
+</html>

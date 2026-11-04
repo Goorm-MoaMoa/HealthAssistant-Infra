@@ -104,3 +104,26 @@ resource "aws_lb_listener" "https" {
     target_group_arn = aws_lb_target_group.backend_ecs.arn
   }
 }
+# ------------------------------------------------------------------------------
+# 5. 불필요한 HTTP Method 차단 규칙 (W-08 보안 조치)
+#    WebDAV 및 악용 가능한 메소드(TRACE, TRACK, PROPFIND 등) 요청 시 ALB 단에서 405 차단
+# ------------------------------------------------------------------------------
+resource "aws_lb_listener_rule" "block_unallowed_methods" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 10
+
+  action {
+    type = "fixed-response"
+    fixed_response {
+      content_type = "text/plain"
+      message_body = "405 Method Not Allowed"
+      status_code  = "405"
+    }
+  }
+
+  condition {
+    http_request_method {
+      values = ["TRACE", "TRACK", "CONNECT", "PROPFIND", "MKCOL"]
+    }
+  }
+}
