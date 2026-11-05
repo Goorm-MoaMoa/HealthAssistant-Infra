@@ -55,11 +55,12 @@ resource "aws_lb_target_group" "backend_ecs" {
   vpc_id      = aws_vpc.main.id
   target_type = "ip"
 
+  # 심층 헬스체크(Deep Health Check): Spring Boot Actuator 연동으로 DB 및 핵심 컴포넌트 실시간 검증
   health_check {
     enabled             = true
     protocol            = "HTTP"
     port                = "traffic-port"
-    path                = "/api/health-check"
+    path                = "/actuator/health"
     interval            = 15
     timeout             = 5
     healthy_threshold   = 2
