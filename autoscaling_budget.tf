@@ -82,12 +82,63 @@ resource "aws_appautoscaling_policy" "backend_memory" {
     target_value       = 80.0
     scale_out_cooldown = 60
     scale_in_cooldown  = 300
-    disable_scale_in   = false
+    disable_scale_in   = true
 
     predefined_metric_specification {
       predefined_metric_type = "ECSServiceAverageMemoryUtilization"
     }
   }
+}
+
+# ------------------------------------------------------------------------------
+# 3-2. 요청 수 기반 StepScaling 정책 (Scale-Out 전용, 빠른 스파이크 대응)
+# 역할: 분당 타겟당 요청 수(RequestCountPerTarget)가 9,000건(~150 req/s) 이상일 때
+#       1분 평가로 즉시 +1대 또는 +2대 선제 증설합니다. (Scale-In은 CPU 정책이 전담)
+# ------------------------------------------------------------------------------
+resource "aws_appautoscaling_policy" "backend_request_step" {
+  name               = "ecs-request-step-scaling"
+  policy_type        = "StepScaling"
+  resource_id        = aws_appautoscaling_target.backend.resource_id
+  scalable_dimension = aws_appautoscaling_target.backend.scalable_dimension
+  service_namespace  = aws_appautoscaling_target.backend.service_namespace
+
+  step_scaling_policy_configuration {
+    adjustment_type         = "ChangeInCapacity"
+    cooldown                = 60
+    metric_aggregation_type = "Average"
+
+    # 9,000 ~ 14,000 req/min (~150~233 req/s): +1대 선제 증설
+    step_adjustment {
+      metric_interval_lower_bound = 0
+      metric_interval_upper_bound = 5000
+      scaling_adjustment          = 1
+    }
+
+    # 14,000 req/min 이상 (~233 req/s 이상): +2대 즉시 점프 증설
+    step_adjustment {
+      metric_interval_lower_bound = 5000
+      scaling_adjustment          = 2
+    }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "backend_request_high" {
+  alarm_name          = "ecs-backend-request-per-target-high"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "RequestCountPerTarget"
+  namespace           = "AWS/ApplicationELB"
+  period              = 60
+  statistic           = "Sum"
+  threshold           = 9000
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "백엔드 타겟당 분당 요청 수가 9,000건(150 req/s)을 초과하여 StepScaling 즉시 증설을 트리거합니다."
+
+  dimensions = {
+    TargetGroup = aws_lb_target_group.backend_ecs.arn_suffix
+  }
+
+  alarm_actions = [aws_appautoscaling_policy.backend_request_step.arn]
 }
 
 # ------------------------------------------------------------------------------

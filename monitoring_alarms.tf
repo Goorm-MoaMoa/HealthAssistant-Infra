@@ -308,3 +308,46 @@ resource "aws_cloudwatch_metric_alarm" "rds_high_connections_alarm" {
   alarm_actions = [aws_sns_topic.unified_alerts.arn]
   ok_actions    = [aws_sns_topic.unified_alerts.arn]
 }
+
+# [경보 5] ALB 백엔드 평균 응답 시간 지연 감시 (1.0초 초과 시 병목 조기 경보)
+resource "aws_cloudwatch_metric_alarm" "alb_response_time_alarm" {
+  alarm_name          = "alb-backend-response-time-high"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+  metric_name         = "TargetResponseTime"
+  namespace           = "AWS/ApplicationELB"
+  period              = 60
+  statistic           = "Average"
+  threshold           = 1.0 # 평균 응답 시간 1.0초 초과 시 발령
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "백엔드 ALB 평균 응답 시간이 1.0초를 초과했습니다. HikariCP 또는 DB 병목 여부를 점검하세요."
+
+  dimensions = {
+    LoadBalancer = aws_lb.main.arn_suffix
+  }
+
+  alarm_actions = [aws_sns_topic.unified_alerts.arn]
+  ok_actions    = [aws_sns_topic.unified_alerts.arn]
+}
+
+# [경보 6] ECS 백엔드 CPU 고부하 감시 (80% 초과 시 Discord 알림)
+resource "aws_cloudwatch_metric_alarm" "ecs_backend_cpu_alarm" {
+  alarm_name          = "ecs-backend-cpu-high-alarm"
+  comparison_operator = "GreaterThanThreshold"
+  evaluation_periods  = 1
+  metric_name         = "CPUUtilization"
+  namespace           = "AWS/ECS"
+  period              = 60
+  statistic           = "Average"
+  threshold           = 80.0
+  treat_missing_data  = "notBreaching"
+  alarm_description   = "백엔드 ECS 컨테이너 평균 CPU 사용률이 80%를 초과했습니다. 오토스케일링 진행 상태를 확인하세요."
+
+  dimensions = {
+    ClusterName = aws_ecs_cluster.main.name
+    ServiceName = aws_ecs_service.backend.name
+  }
+
+  alarm_actions = [aws_sns_topic.unified_alerts.arn]
+  ok_actions    = [aws_sns_topic.unified_alerts.arn]
+}
