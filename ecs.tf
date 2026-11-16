@@ -55,6 +55,11 @@ resource "aws_ecs_service" "backend" {
     base              = 0
   }
 
+  deployment_circuit_breaker {
+    enable   = true
+    rollback = true
+  }
+
   network_configuration {
     subnets          = [aws_subnet.public_a.id, aws_subnet.public_c.id]
     security_groups  = [aws_security_group.backend.id]
