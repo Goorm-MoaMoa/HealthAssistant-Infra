@@ -13,10 +13,21 @@
 # 1) 도쿄 최신 복제 스냅샷 확인
 aws rds describe-db-snapshots --region ap-northeast-1 --query "DBSnapshots[-1].DBSnapshotIdentifier"
 
-# 2) DR Terraform 스택 배포 (RDS 스냅샷 복원 + VPC + ECS + ALB)
+# 2) DR Terraform 스택 배포 (RDS 스냅샷 복원 + VPC + ECS + ALB + SSM 시크릿 + CloudWatch 로그)
 cd dr-tokyo
 terraform init
-terraform apply -var="rds_snapshot_id=<TOKYO_SNAPSHOT_ID>" -var="backend_image_tag=<TAG>" -var="db_master_password=<PASSWORD>"
+terraform apply `
+  -var="rds_snapshot_id=<TOKYO_SNAPSHOT_ID>" `
+  -var="backend_image_tag=<TAG>" `
+  -var="db_master_password=<PASSWORD>" `
+  -var="acm_certificate_arn=<TOKYO_ACM_CERT_ARN>" # 선택 (미입력 시 HTTP 80 폴백)
+  # 필요 시 -var="cognito_sync_secret=..." -var="firebase_credentials=..." 추가 가능
 
 # 3) Route 53 api.healthassistant.cloud Alias를 dr_alb_dns_name으로 전환
 ```
+
+## 3. 운영(`ap-northeast-2`) 대비 보안·정합성 반영 항목
+- **Swagger / OpenAPI 비공개**: `SPRINGDOC_API_DOCS_ENABLED=false`, `SPRINGDOC_SWAGGER_UI_ENABLED=false` 기본 주입
+- **ALB 보안 규칙**: `acm_certificate_arn` 지정 시 HTTPS 443(TLS 1.3) + HTTP 80→443 리다이렉트 활성화, 비허용 HTTP 메서드(`PROPFIND/TRACE/TRACK/CONNECT/MKCOL`) 405 차단
+- **시크릿 보호**: `DB_PASSWORD` 및 선택 시크릿을 평문 env 대신 도쿄 SSM Parameter Store(`SecureString`)로 저장 후 ECS `secrets`로 주입
+- **가시성 및 안정성**: `/ecs/healthassistant-dr-backend-task` CloudWatch 로그 그룹(14일 보존), `health_check_grace_period_seconds = 180`, `availability_zone_rebalancing = "ENABLED"` 적용
