@@ -32,37 +32,45 @@ import {
   id = "rds-private-subnet-group"
 }
 
+variable "db_master_password" {
+  type        = string
+  sensitive   = true
+  default     = null
+  description = "RDS 초기 생성·복구 시 주입하는 마스터 비밀번호 (TF_VAR_db_master_password 환경변수 사용, Git 저장 금지)"
+}
+
 # ------------------------------------------------------------------------------
 # 2. RDS PostgreSQL 인스턴스 (goormdb-private)
 # 역할: 회원 계정, 건강 분석 기록, 에러 로그 등이 저장되는 핵심 영구 저장소입니다.
 # ------------------------------------------------------------------------------
 resource "aws_db_instance" "main" {
-  identifier           = "goormdb-private"
-  engine               = "postgres"
-  engine_version       = "18.3"
-  instance_class       = "db.t3.micro"
-  allocated_storage    = 20
-  storage_type         = "gp2"
-  storage_encrypted    = true
+  identifier        = "goormdb-private"
+  engine            = "postgres"
+  engine_version    = "18.3"
+  instance_class    = "db.t3.micro"
+  allocated_storage = 20
+  storage_type      = "gp2"
+  storage_encrypted = true
 
-  db_name              = "healthassistant"
-  username             = "goorm"
-  port                 = 5432
+  db_name  = "healthassistant"
+  username = "goorm"
+  password = var.db_master_password
+  port     = 5432
 
   # 외부 인터넷에서 직접 접속 불가 (완전 격리)
-  publicly_accessible  = false
+  publicly_accessible = false
 
   # 네트워크 & 방화벽 연결 (테라폼 변수 참조)
   db_subnet_group_name   = aws_db_subnet_group.rds_private.name
   vpc_security_group_ids = [aws_security_group.rds.id]
 
   # 백업 및 유지관리 설정
-  backup_retention_period   = 7
-  backup_window             = "15:08-15:38"
-  maintenance_window        = "mon:15:42-mon:16:12"
-  copy_tags_to_snapshot     = true
+  backup_retention_period    = 7
+  backup_window              = "15:08-15:38"
+  maintenance_window         = "mon:15:42-mon:16:12"
+  copy_tags_to_snapshot      = true
   auto_minor_version_upgrade = true
-  skip_final_snapshot       = true
+  skip_final_snapshot        = true
 
   # CloudWatch 로그 내보내기 (PostgreSQL 에러 로그 및 업그레이드 로그 실시간 수집)
   enabled_cloudwatch_logs_exports = ["postgresql", "upgrade"]
@@ -76,9 +84,4 @@ resource "aws_db_instance" "main" {
   tags = {
     Name = "goormdb-private"
   }
-}
-
-import {
-  to = aws_db_instance.main
-  id = "goormdb-private"
 }

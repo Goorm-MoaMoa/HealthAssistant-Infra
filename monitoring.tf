@@ -52,18 +52,14 @@ resource "aws_iam_instance_profile" "monitoring" {
 # ------------------------------------------------------------------------------
 # 2. 모니터링 EC2 인스턴스 (healthassistant-monitoring)
 # ------------------------------------------------------------------------------
-import {
-  to = aws_instance.monitoring
-  id = "i-019672caa61bce403"
-}
-
 resource "aws_instance" "monitoring" {
-  ami                    = "ami-0e4ab31f1847c850c" # Ubuntu 24.04 LTS
-  instance_type          = "t3.small"
-  key_name               = "goorm-monitor"
-  subnet_id              = aws_subnet.public_a.id # subnet-0cada00e5c0c11e0d
-  vpc_security_group_ids = [aws_security_group.monitoring.id]
-  iam_instance_profile   = aws_iam_instance_profile.monitoring.name
+  ami                         = "ami-0e4ab31f1847c850c" # Ubuntu 24.04 LTS
+  instance_type               = "t3.small"
+  key_name                    = "goorm-monitor"
+  subnet_id                   = aws_subnet.public_a.id # subnet-0cada00e5c0c11e0d
+  associate_public_ip_address = true
+  vpc_security_group_ids      = [aws_security_group.monitoring.id]
+  iam_instance_profile        = aws_iam_instance_profile.monitoring.name
 
   # 테라폼 코드 레벨 삭제 방지 보호
   # (실수로 terraform destroy 실행 시 삭제 거부)
@@ -81,9 +77,8 @@ resource "aws_instance" "monitoring" {
 
   lifecycle {
     prevent_destroy = true
-    ignore_changes  = [
+    ignore_changes = [
       ami,
-      associate_public_ip_address,
       user_data,
       user_data_replace_on_change
     ]

@@ -6,11 +6,6 @@
 # 1. 로드 밸런서 (alb-healthassistant)
 #    인터넷 트래픽(HTTP 80, HTTPS 443)을 받아 ECS 백엔드로 분산
 # ------------------------------------------------------------------------------
-import {
-  to = aws_lb.main
-  id = "arn:aws:elasticloadbalancing:ap-northeast-2:522448739569:loadbalancer/app/alb-healthassistant/39101abd39267265"
-}
-
 resource "aws_lb" "main" {
   name               = "alb-healthassistant"
   internal           = false
@@ -73,11 +68,6 @@ resource "aws_lb_target_group" "backend_ecs" {
 # 3. HTTP 리스너 (Port 80)
 #    모든 HTTP 평문 요청을 HTTPS(Port 443)로 영구 리다이렉트 (HTTP_301)
 # ------------------------------------------------------------------------------
-import {
-  to = aws_lb_listener.http
-  id = "arn:aws:elasticloadbalancing:ap-northeast-2:522448739569:listener/app/alb-healthassistant/39101abd39267265/137c9d1bef53e2a3"
-}
-
 resource "aws_lb_listener" "http" {
   load_balancer_arn = aws_lb.main.arn
   port              = 80
@@ -98,11 +88,6 @@ resource "aws_lb_listener" "http" {
 # 4. HTTPS 리스너 (Port 443)
 #    ACM SSL/TLS 인증서로 암호화 통신 후 ECS 백엔드 대상 그룹으로 포워딩
 # ------------------------------------------------------------------------------
-import {
-  to = aws_lb_listener.https
-  id = "arn:aws:elasticloadbalancing:ap-northeast-2:522448739569:listener/app/alb-healthassistant/39101abd39267265/9d76dc8e83f70f56"
-}
-
 resource "aws_lb_listener" "https" {
   load_balancer_arn = aws_lb.main.arn
   port              = 443
