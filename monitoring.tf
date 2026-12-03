@@ -84,3 +84,17 @@ resource "aws_instance" "monitoring" {
     ]
   }
 }
+
+# ------------------------------------------------------------------------------
+# 3. 모니터링 EC2 고정 탄력적 IP (EIP)
+#    EC2 중지/재시작 시 퍼블릭 IP 변동 방지 및 ALB Actuator 화이트리스트 기준 IP 고정
+# ------------------------------------------------------------------------------
+resource "aws_eip" "monitoring" {
+  domain   = "vpc"
+  instance = aws_instance.monitoring.id
+
+  tags = {
+    Name = "healthassistant-monitoring-eip"
+  }
+}
+

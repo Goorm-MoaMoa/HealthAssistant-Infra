@@ -123,3 +123,50 @@ resource "aws_lb_listener_rule" "block_unallowed_methods" {
     }
   }
 }
+
+# ------------------------------------------------------------------------------
+# 6. Actuator 메트릭(/actuator/prometheus 등) 외부 접근 차단 규칙
+#    모니터링 EC2 고정 EIP에서만 스크래핑을 허용하고 외부 요청은 403 차단
+#    (/actuator/health 는 헬스체크 용도로 계속 허용)
+# ------------------------------------------------------------------------------
+resource "aws_lb_listener_rule" "allow_actuator_from_monitoring" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 20
+
+  action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.backend_ecs.arn
+  }
+
+  condition {
+    path_pattern {
+      values = ["/actuator", "/actuator/info", "/actuator/prometheus", "/actuator/prometheus/*"]
+    }
+  }
+
+  condition {
+    source_ip {
+      values = ["${aws_eip.monitoring.public_ip}/32"]
+    }
+  }
+}
+
+resource "aws_lb_listener_rule" "block_actuator_external" {
+  listener_arn = aws_lb_listener.https.arn
+  priority     = 21
+
+  action {
+    type = "fixed-response"
+    fixed_response {
+      content_type = "application/json"
+      message_body = "{\"error\":\"Forbidden\"}"
+      status_code  = "403"
+    }
+  }
+
+  condition {
+    path_pattern {
+      values = ["/actuator", "/actuator/info", "/actuator/prometheus", "/actuator/prometheus/*"]
+    }
+  }
+}

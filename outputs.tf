@@ -14,18 +14,18 @@ output "api_endpoint" {
 }
 
 output "monitoring_server_public_ip" {
-  description = "모니터링 EC2 서버 공인 IP"
-  value       = aws_instance.monitoring.public_ip
+  description = "모니터링 EC2 서버 고정 공인 IP (EIP)"
+  value       = aws_eip.monitoring.public_ip
 }
 
 output "grafana_url" {
   description = "그라파나 대시보드 웹 접속 주소"
-  value       = "http://${aws_instance.monitoring.public_ip}:3000"
+  value       = "http://${aws_eip.monitoring.public_ip}:3000"
 }
 
 output "prometheus_url" {
   description = "프로메테우스 웹 접속 주소"
-  value       = "http://${aws_instance.monitoring.public_ip}:9090"
+  value       = "http://${aws_eip.monitoring.public_ip}:9090"
 }
 
 output "rds_endpoint" {
