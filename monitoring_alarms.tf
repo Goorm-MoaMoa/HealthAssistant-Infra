@@ -257,6 +257,7 @@ resource "aws_cloudwatch_metric_alarm" "alb_5xx_alarm" {
   period              = 60 # 1분
   statistic           = "Sum"
   threshold           = 1 # 1분간 5xx 에러가 1건 이상 발생 시 즉시 발령
+  treat_missing_data  = "notBreaching"
   alarm_description   = "백엔드 API에서 5XX 서버 에러가 발생했습니다. 사용자 장애 신고 전 신속히 점검하세요."
 
   dimensions = {
@@ -273,11 +274,12 @@ resource "aws_cloudwatch_metric_alarm" "alb_unhealthy_hosts_alarm" {
   alarm_name          = "alb-unhealthy-hosts-alarm"
   comparison_operator = "GreaterThanOrEqualToThreshold"
   evaluation_periods  = 1
-  metric_name         = "UnhealthyHostCount"
+  metric_name         = "UnHealthyHostCount"
   namespace           = "AWS/ApplicationELB"
   period              = 60 # 1분
   statistic           = "Maximum"
   threshold           = 1 # 비정상 컨테이너가 1대 이상 발생 시 즉시 발령
+  treat_missing_data  = "notBreaching"
   alarm_description   = "ALB 타겟 그룹의 ECS Fargate 컨테이너 헬스체크가 실패했습니다. 컨테이너 상태를 확인하세요."
 
   dimensions = {
