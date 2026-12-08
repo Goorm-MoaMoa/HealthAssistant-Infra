@@ -145,6 +145,12 @@ resource "aws_cloudwatch_metric_alarm" "backend_request_high" {
 # 4. AWS Budgets 기반 클라우드 비용 감시 및 자동 알림
 # 역할: 월 예산 $50 한도를 설정하고, 80% 및 100% 초과 시 담당자 이메일로 경보 발송
 # ------------------------------------------------------------------------------
+variable "budget_alert_emails" {
+  type        = list(string)
+  default     = ["alert@example.com"]
+  description = "AWS Budgets 경보 수신 이메일 목록 (TF_VAR_budget_alert_emails 환경변수 사용, Git 저장 금지)"
+}
+
 import {
   to = aws_budgets_budget.zero_spend
   id = "522448739569:My Zero-Spend Budget"
@@ -164,10 +170,7 @@ resource "aws_budgets_budget" "zero_spend" {
     threshold                  = 80
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = [
-      "alert@example.com",
-      "alert@example.com"
-    ]
+    subscriber_email_addresses = var.budget_alert_emails
   }
 
   # 2. 예산의 100%($50) 초과 시 긴급 경보
@@ -176,9 +179,10 @@ resource "aws_budgets_budget" "zero_spend" {
     threshold                  = 100
     threshold_type             = "PERCENTAGE"
     notification_type          = "ACTUAL"
-    subscriber_email_addresses = [
-      "alert@example.com",
-      "alert@example.com"
-    ]
+    subscriber_email_addresses = var.budget_alert_emails
+  }
+
+  lifecycle {
+    ignore_changes = [notification]
   }
 }
