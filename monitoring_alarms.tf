@@ -134,6 +134,14 @@ resource "aws_iam_role_policy_attachment" "discord_lambda_basic" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+# Discord 웹훅 URL 민감 변수 (TF_VAR_discord_webhook_url 환경변수 사용, Git 저장 금지)
+variable "discord_webhook_url" {
+  type        = string
+  sensitive   = true
+  default     = ""
+  description = "Discord 알림 봇 웹훅 URL (TF_VAR_discord_webhook_url 환경변수 사용, Git 저장 금지)"
+}
+
 # Lambda 함수 본체
 resource "aws_lambda_function" "discord_alert" {
   function_name    = "healthassistant-discord-alert-bot"
@@ -146,8 +154,12 @@ resource "aws_lambda_function" "discord_alert" {
 
   environment {
     variables = {
-      DISCORD_WEBHOOK_URL = "<REDACTED_DISCORD_WEBHOOK_URL>"
+      DISCORD_WEBHOOK_URL = var.discord_webhook_url
     }
+  }
+
+  lifecycle {
+    ignore_changes = [environment]
   }
 
   tags = {

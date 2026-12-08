@@ -12,8 +12,8 @@
 param(
   [string]$Region = "ap-northeast-2",
   [string]$MonitoringIp = "13.209.115.168",
-  [string]$GrafanaUser = "admin",
-  [string]$GrafanaPass = "admin",
+  [string]$GrafanaUser = $(if ($env:GRAFANA_USER) { $env:GRAFANA_USER } else { "admin" }),
+  [string]$GrafanaPass = $env:GRAFANA_PASS,
   [switch]$CheckTerraform
 )
 

@@ -10,7 +10,10 @@ param(
     [switch]$DryRun
 )
 
-$WebhookUrl = "<REDACTED_DISCORD_WEBHOOK_URL>"
+$WebhookUrl = $env:DISCORD_WEBHOOK_URL
+if ([string]::IsNullOrWhiteSpace($WebhookUrl)) {
+    Write-Warning "DISCORD_WEBHOOK_URL environment variable is not set; Discord notification will be skipped."
+}
 $NowUtc = [DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ")
 $NowKst = [DateTime]::UtcNow.AddHours(9).ToString("yyyy-MM-dd HH:mm:ss KST")
 

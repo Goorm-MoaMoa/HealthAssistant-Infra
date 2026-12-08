@@ -573,9 +573,11 @@ payload = {
 }
 
 data = json.dumps(payload).encode('utf-8')
+_gf_user = __import__('os').environ.get("GRAFANA_USER", "admin")
+_gf_pass = __import__('os').environ.get("GRAFANA_PASS", "")
 req = urllib.request.Request("http://localhost:3000/api/dashboards/db", data=data, headers={
     "Content-Type": "application/json",
-    "Authorization": "Basic " + base64.b64encode(b"admin:admin").decode('ascii')
+    "Authorization": "Basic " + base64.b64encode(f"{_gf_user}:{_gf_pass}".encode('utf-8')).decode('ascii')
 })
 
 try:
